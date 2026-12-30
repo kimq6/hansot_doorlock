@@ -1,5 +1,6 @@
 #include <stdio.h>
 
-int main(int, char**){
-    printf("Hello, from atmega128a!\n");
+int main()
+{
+    printf("upstream pull 해보기12345\n");
 }
