@@ -26,7 +26,7 @@ int main()
     // 비번 입력을 저장할 배열
     int keypad_input[10] = {0};
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
-    size_t idx = 0;
+    size_t idx = 0;                 // 작업
 
     while(1)
     {
