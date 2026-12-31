@@ -1,84 +1,84 @@
-#include <stdio.h>
-#include <stdint.h>
-#include <stdbool.h>
+// #include <stdio.h>
+// #include <stdint.h>
+// #include <stdbool.h>
 
-#include <avr/io.h>
-#include <util/delay.h>
-#include <avr/interrupt.h>
+// #include <avr/io.h>
+// #include <util/delay.h>
+// #include <avr/interrupt.h>
 
-//#include "motor.h"
+// //#include "motor.h"
 
-#define backButton_PORT PORTA   // 버튼이 연결된 포트    
-#define backButton_DDR  DDRA    // 버튼이 연결된 포트 A의 방향 설정 레지스터
-#define backButton_PIN  PINA    // 버튼이 연결된 포트 A의 입력 상태 읽기 레지스터
-#define backButton_TOG   0      // 버튼을 PA0 에 연결 (반대쪽은 GND)
+// #define backButton_PORT PORTA   // 버튼이 연결된 포트    
+// #define backButton_DDR  DDRA    // 버튼이 연결된 포트 A의 방향 설정 레지스터
+// #define backButton_PIN  PINA    // 버튼이 연결된 포트 A의 입력 상태 읽기 레지스터
+// #define backButton_TOG   0      // 버튼을 PA0 에 연결 (반대쪽은 GND)
 
-#define MOTOR_DDR    DDRC
-#define MOTOR_PORT   PORTC
-#define MOTOR_PIN    0      // 모터 드라이버 입력을 PC0 에 연결
+// #define MOTOR_DDR    DDRC
+// #define MOTOR_PORT   PORTC
+// #define MOTOR_PIN    0      // 모터 드라이버 입력을 PC0 에 연결
 
-enum {PUSHED, RELEASED};
-enum {NO_ACT, ACT_PUSH, ACT_RELEASE};
+// enum {PUSHED, RELEASED};
+// enum {NO_ACT, ACT_PUSH, ACT_RELEASE};
 
-typedef struct
-{
-    volatile uint8_t *ddr;
-    volatile uint8_t *pin;
-    uint8_t btnPin;
-    uint8_t prevState;
-} BUTTON_cfg;
+// typedef struct
+// {
+//     volatile uint8_t *ddr;
+//     volatile uint8_t *pin;
+//     uint8_t btnPin;
+//     uint8_t prevState;
+// } BUTTON_cfg;
  
-void buttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum)
-{
-    button->ddr = ddr;
-    button->pin = pin;
-    button->btnPin = pinNum;
-    button->prevState = RELEASED;               // 아무것도 안 누른 상태로 시작
+// void buttonInit(BUTTON_cfg *button, volatile uint8_t *ddr, volatile uint8_t *pin, uint8_t pinNum)
+// {
+//     button->ddr = ddr;
+//     button->pin = pin;
+//     button->btnPin = pinNum;
+//     button->prevState = RELEASED;               // 아무것도 안 누른 상태로 시작
  
-    *button->ddr &= ~(1 << button->btnPin);     // 버튼 핀을 입력으로 설정
-}
+//     *button->ddr &= ~(1 << button->btnPin);     // 버튼 핀을 입력으로 설정
+// }
  
-uint8_t buttonGetState(BUTTON_cfg *button)
-{
-    uint8_t currState = *button->pin & (1 << button->btnPin);         // 버튼의 상태를 읽어옴
+// uint8_t buttonGetState(BUTTON_cfg *button)
+// {
+//     uint8_t currState = *button->pin & (1 << button->btnPin);         // 버튼의 상태를 읽어옴
  
-    if ((currState == PUSHED) && (button->prevState == RELEASED))     // 안 누른 상태에서 누르면
-    {
-        _delay_ms(50);                  // 채터링 방지를 위한 디바운스 코드
-        button->prevState = PUSHED;
-        return ACT_PUSH;
-    }
-    else if ((currState != PUSHED) && (button->prevState == PUSHED))  // 누른 상태에서 손을 떼면
-    {
-        _delay_ms(50);                  // 디바운스 코드
-        button->prevState = RELEASED;
-        return ACT_RELEASE;
-    }
+//     if ((currState == PUSHED) && (button->prevState == RELEASED))     // 안 누른 상태에서 누르면
+//     {
+//         _delay_ms(50);                  // 채터링 방지를 위한 디바운스 코드
+//         button->prevState = PUSHED;
+//         return ACT_PUSH;
+//     }
+//     else if ((currState != PUSHED) && (button->prevState == PUSHED))  // 누른 상태에서 손을 떼면
+//     {
+//         _delay_ms(50);                  // 디바운스 코드
+//         button->prevState = RELEASED;
+//         return ACT_RELEASE;
+//     }
  
-    return NO_ACT;                      // 변화 없음
-}
+//     return NO_ACT;                      // 변화 없음
+// }
  
-int main(void)
-{
-    BUTTON_cfg btnTog;
+// int main(void)
+// {
+//     BUTTON_cfg btnTog;
  
-    // 모터: 꺼진 상태(LOW)로 만든 다음 출력으로 설정
-    MOTOR_PORT &= ~(1 << MOTOR_PIN);
-    MOTOR_DDR  |=  (1 << MOTOR_PIN);
+//     // 모터: 꺼진 상태(LOW)로 만든 다음 출력으로 설정
+//     MOTOR_PORT &= ~(1 << MOTOR_PIN);
+//     MOTOR_DDR  |=  (1 << MOTOR_PIN);
  
-    // 버튼: 입력으로 설정하고 내부 풀업 켜기 (평소 1, 누르면 0)
-    buttonInit(&btnTog, &backButton_DDR, &backButton_PIN, backButton_TOG);
-    backButton_PORT |= (1 << backButton_TOG);
-    _delay_ms(1);                       // 풀업 전압이 안정될 때까지 잠깐 대기
+//     // 버튼: 입력으로 설정하고 내부 풀업 켜기 (평소 1, 누르면 0)
+//     buttonInit(&btnTog, &backButton_DDR, &backButton_PIN, backButton_TOG);
+//     backButton_PORT |= (1 << backButton_TOG);
+//     _delay_ms(1);                       // 풀업 전압이 안정될 때까지 잠깐 대기
  
-    while (1)
-    {
-        if (buttonGetState(&btnTog) == ACT_PUSH)    // 버튼을 누르는 순간 한 번만
-        {
-            MOTOR_PORT ^= (1 << MOTOR_PIN);         // 모터 상태 반전: 꺼짐 <-> 켜짐
-        }
-    }
-}
+//     while (1)
+//     {
+//         if (buttonGetState(&btnTog) == ACT_PUSH)    // 버튼을 누르는 순간 한 번만
+//         {
+//             MOTOR_PORT ^= (1 << MOTOR_PIN);         // 모터 상태 반전: 꺼짐 <-> 켜짐
+//         }
+//     }
+// }
 
 
 
