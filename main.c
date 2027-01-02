@@ -19,7 +19,6 @@ int main()
     char keypad_input[10] = {0};            // 비번 입력을 저장할 배열 (Keypad_GetKey() 반환 문자 저장)
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
-    size_t count = 0;                       // 실제 입력된 횟수(초기 오동작 방지)
 
     // Init
     motor_init();
@@ -39,14 +38,10 @@ int main()
             buzzer_beep(20);            // 부저 울리기
             keypad_input[idx] = (char)button_matrix;
             idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
-            // if(count < cap)
-            // {
-            //     count++;
-            // }
         }
 
         // 비밀번호 일치여부 확인
-        if(pw_len > 0 && count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
+        if(pw_len > 0)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
         {
             size_t i;                           // 루프 종료 후 일치 여부 확인용
             for(i = 0; i < pw_len; i++)
@@ -62,7 +57,6 @@ int main()
             {
                 door_status = 1;
                 idx = 0;                        // 중복 해제 방지를 위해 버퍼 초기화
-                count = 0;
                 memset(keypad_input, 0, sizeof(keypad_input));
             }
         }
