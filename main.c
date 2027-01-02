@@ -45,7 +45,7 @@ int main()
             if(button_matrix == '*')    // * 버튼이 눌린 경우에만 비밀번호 일치여부 확인
             {
                 // 비밀번호 일치여부 확인
-                if(pw_len > 0 && pw_count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
+                if(pw_len > 0 && pw_count >= pw_len)       // 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
                 {
                     size_t i;                           // 루프 종료 후 일치 여부 확인용
                     for(i = 0; i < pw_len; i++)
