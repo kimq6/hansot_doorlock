@@ -9,3 +9,4 @@
 
 void Keypad_Init(void);
 char Keypad_GetKey(void);
+char Keypad_GetStatus(void);
