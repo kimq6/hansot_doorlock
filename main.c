@@ -79,11 +79,12 @@ int main()
             door_status = 1;                    // 열림 상태로 변경
         }
 
-        if(door_status == 1)                    // 루프 끝에서 door_status 검사 후 모터 동작
+        // door_status 검사 후 모터 동작
+        if(door_status == 1)
         {
             motor_unlock();                     // 모터 열림으로
             _delay_ms(3000);                    // 나중에 non-blocking으로 바꿔야 할듯
-            motor_lock();                       // 모터 닫힘으로
+            motor_lock();                       // 모터 닫힘으로(근접 센서 이용해서 닫힘상태 확인되면 바꾸기)
             door_status = 0;                    // door_status 초기화
         }
     }
