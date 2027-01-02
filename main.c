@@ -5,58 +5,47 @@
 #include <string.h>
 
 #define PW_MAX_LEN 9                        // 비밀번호 최대 길이
-
 int main()
 {
-    motor_init();
-    Keypad_Init();
-    buzzer_init();
-
     // 변수선언
-    char password[PW_MAX_LEN + 1] = "1234"; // 수정 가능한 비밀번호 배열
-    size_t pw_len = strlen(password);       // 비밀번호 길이(4)
+    char password[PW_MAX_LEN + 1] = "1234"; // 비밀번호 저장할 배열
+    size_t pw_len = strlen(password);       // 비밀번호 길이
 
-    uint8_t button_matrix_4x4;              // 4x4 입력 하나 저장할 곳
-    uint8_t door_status = 0;                // 0 = 잠김/대기, 1 = 열림 요청
+    uint8_t button_matrix;              // 4x4 입력 하나 저장할 곳
+    uint8_t door_status = 0;                // 0 = 잠김, 1 = 열림
 
     BUTTON_cfg backbutton;                  // 후면버튼
 
-    backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
-    backButton_PORT |= (1 << backButton_Num);
-    _delay_ms(1);
-
-    // 비번 입력을 저장할 배열 (Keypad_GetKey() 반환 문자 저장)
-    char keypad_input[10] = {0};
+    char keypad_input[10] = {0};            // 비번 입력을 저장할 배열 (Keypad_GetKey() 반환 문자 저장)
     size_t cap = sizeof(keypad_input) / sizeof(keypad_input[0]);    // 배열 길이 구한거
     size_t idx = 0;
     size_t count = 0;                       // 실제 입력된 횟수(초기 오동작 방지)
 
+    // Init
+    motor_init();
+    Keypad_Init();
+    buzzer_init();
+    backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
+    backButton_PORT |= (1 << backButton_Num);
+    _delay_ms(1);
+
     while(1)
     {
         // 버튼 입력 받아서 눌리면 부저를 울리고 keypad_input[] 안에 쓰기.
-        button_matrix_4x4 = Keypad_GetKey();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환
+        button_matrix = Keypad_GetStatus();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환(채터링 방지 포함)
 
-        if(button_matrix_4x4 != 0)     // 버튼이 눌린 경우
+        if(button_matrix != 0)     // 버튼이 눌린 경우
         {
             buzzer_beep(20);            // 부저 울리기
-            _delay_ms(20);
-
-            if(Keypad_GetKey() == button_matrix_4x4)        // 지터링 방지. 20ms 이상 눌렀을때 작동하게 됨.
-            {
-                keypad_input[idx] = (char)button_matrix_4x4;
-                idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
-                if(count < cap)
-                {
-                    count++;
-                }
-
-                while(Keypad_GetKey() != 0)                 // 지터링 방지. 땠을 때 딜레이 거는 루프를 벗어남
-                {
-                    _delay_ms(10);
-                }
-            }
+            keypad_input[idx] = (char)button_matrix;
+            idx = (idx + 1) % cap;          // 초과되면 idx를 0으로 되돌려서 가장 오래된 값을 덮어쓰게 하기.
+            // if(count < cap)
+            // {
+            //     count++;
+            // }
         }
 
+        // 비밀번호 일치여부 확인
         if(pw_len > 0 && count >= pw_len)       // 유효한 비밀번호가 있고 최소 길이만큼 입력됐을 때만 비교
         {
             size_t i;                           // 루프 종료 후 일치 여부 확인용
