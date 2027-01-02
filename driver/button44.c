@@ -47,3 +47,31 @@ char Keypad_GetKey(void)
     return 0;   // 버튼을 안눌렀을 때 아무것도 아닌 상태를 반환.
 }
 
+char Keypad_GetStatus(void)
+{
+    static uint8_t prevState = 0; // 이전 상태 기억 (0: 안 눌림, 1: 눌림)
+    char key = Keypad_GetKey();
+
+    if (key != 0 && prevState == 0)         // 누르고 있고 이전 상태가 0이라면
+    {
+        _delay_ms(20); // 채터링(지터링) 안정화 대기
+        
+        // 20ms 후에도 여전히 같은 키가 눌려있는지 재확인
+        if (Keypad_GetKey() == key)
+        {
+            prevState = 1;  // 눌림 상태로 변경
+            return key;  // 최종 확정된 키 값 반환
+        }
+    }
+    else if (key == 0 && prevState == 1)        // 땠고 이전 상태가 0이라면
+    {
+        _delay_ms(20); // 손을 뗄 때 발생하는 채터링 방지
+        
+        if (Keypad_GetKey() == 0)
+        {
+            prevState = 0; // 다시 안 눌림 상태로 복귀
+        }
+    }
+
+    return 0; // 새로 눌린 키가 없으면 0 반환
+}
