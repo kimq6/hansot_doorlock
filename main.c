@@ -41,13 +41,14 @@ int main()
     while(1)
     {
         uint32_t now = now_ms();            // 현재 시스템 틱(ms) 1회 조회
+        buzzer_beep_end(now);                 // 유지 시간이 지난 비프음 종료
 
         // 버튼 입력 받아서 눌리면 부저를 울리고 keypad_input[] 안에 쓰기.
-        button_matrix = Keypad_GetStatus();      // 논블로킹 전환 권장: 평소 0, 확정 입력 시 문자 반환
+        button_matrix = Keypad_GetStatus();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환(채터링 방지 포함)
 
         if(button_matrix != 0)     // 버튼이 눌린 경우
         {
-            buzzer_beep(20);            // 논블로킹 전환 권장: buzzer_start(now, 20)
+            buzzer_beep_start(now, 20);     // 20ms 비프음 시작
 
             if(button_matrix == '*')    // * 버튼이 눌린 경우에만 비밀번호 일치여부 확인
             {
