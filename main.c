@@ -2,6 +2,9 @@
 #include "motor.h"
 #include "backButton.h"
 #include "buzzer.h"
+#include "timer.h"
+#include "ultso.h"
+#include "buttonToggle.h"
 #include <string.h>
 
 #define PW_MAX_LEN 9                        // 비밀번호 최대 길이
@@ -22,6 +25,7 @@ int main()
     size_t pw_count = 0;                    // 현재 버퍼에 쌓인 유효 입력 수
 
     // Init
+    Timer_Init();
     motor_init();
     Keypad_Init();
     buzzer_init();

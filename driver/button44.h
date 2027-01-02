@@ -1,7 +1,6 @@
 #include <avr/io.h>
 #include <util/delay.h>
 #include <stdint.h>
-#include "uart0_int.h"
 
 #define keypad_DDR          DDRE
 #define keypad_PORT         PORTE
