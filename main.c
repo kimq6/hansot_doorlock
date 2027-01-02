@@ -5,9 +5,12 @@
 #include "timer.h"
 #include "ultso.h"
 #include "buttonToggle.h"
+#include <avr/interrupt.h>
 #include <string.h>
 
 #define PW_MAX_LEN 9                        // 비밀번호 최대 길이
+#define DOOR_UNLOCK_MS 3000UL               // 문 열림 유지 시간(ms)
+
 int main()
 {
     // 변수선언
@@ -15,7 +18,7 @@ int main()
     size_t pw_len = strlen(password);       // 비밀번호 길이
 
     uint8_t button_matrix;              // 4x4 입력 하나 저장할 곳
-    uint8_t door_status = 0;                // 0 = 잠김, 1 = 열림
+    uint8_t door_status = 0;                // 0 = 잠김, 1 = 열림 유지 중
 
     BUTTON_cfg backbutton;                  // 후면버튼
 
@@ -24,6 +27,8 @@ int main()
     size_t idx = 0;
     size_t pw_count = 0;                    // 현재 버퍼에 쌓인 유효 입력 수
 
+    uint32_t unlock_start_ms = 0;           // 문이 열린 시각(ms)
+
     // Init
     Timer_Init();
     motor_init();
@@ -31,16 +36,18 @@ int main()
     buzzer_init();
     backbuttonInit(&backbutton, &backButton_DDR, &backButton_PIN, backButton_Num);
     backButton_PORT |= (1 << backButton_Num);
-    _delay_ms(1);
+    sei();                                  // now_ms() 인터럽트 동작 활성화
 
     while(1)
     {
+        uint32_t now = now_ms();            // 현재 시스템 틱(ms) 1회 조회
+
         // 버튼 입력 받아서 눌리면 부저를 울리고 keypad_input[] 안에 쓰기.
-        button_matrix = Keypad_GetStatus();      // 평소 0, 전면 버튼이 눌리면 해당 문자 반환(채터링 방지 포함)
+        button_matrix = Keypad_GetStatus();      // 논블로킹 전환 권장: 평소 0, 확정 입력 시 문자 반환
 
         if(button_matrix != 0)     // 버튼이 눌린 경우
         {
-            buzzer_beep(20);            // 부저 울리기
+            buzzer_beep(20);            // 논블로킹 전환 권장: buzzer_start(now, 20)
 
             if(button_matrix == '*')    // * 버튼이 눌린 경우에만 비밀번호 일치여부 확인
             {
@@ -59,7 +66,12 @@ int main()
 
                     if(i == pw_len)                     // 일치하는 경우
                     {
+                        if(door_status == 0)
+                        {
+                            motor_unlock();             // 모터 열림으로
+                        }
                         door_status = 1;                // 문 열림 상태 플래그
+                        unlock_start_ms = now;          // 열림 타이머 시작
                     }
                 }
 
@@ -80,14 +92,22 @@ int main()
 
         if(backbuttonGetState(&backbutton) == ACT_PUSH)             // 뒤쪽 버튼 눌리면
         {
-            door_status = 1;                    // 열림 상태로 변경
+            if(door_status == 0)
+            {
+                motor_unlock();                 // 열림 상태로 변경
+                door_status = 1;
+                unlock_start_ms = now;
+            }
+            else
+            {
+                motor_lock();                   // 열린 상태에서 다시 누르면 닫힘(토글)
+                door_status = 0;
+            }
         }
 
-        // door_status 검사 후 모터 동작
-        if(door_status == 1)
+        // door_status 검사 후 논블로킹 자동 잠금
+        if(door_status == 1 && (now - unlock_start_ms) >= DOOR_UNLOCK_MS)
         {
-            motor_unlock();                     // 모터 열림으로
-            _delay_ms(3000);                    // 나중에 non-blocking으로 바꿔야 할듯
             motor_lock();                       // 모터 닫힘으로(근접 센서 이용해서 닫힘상태 확인되면 바꾸기)
             door_status = 0;                    // door_status 초기화
         }
